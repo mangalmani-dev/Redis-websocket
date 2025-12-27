@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Socket Checkbox Sync</title>
+</head>
+<body>
+
+  <h3>Real-time Checkbox Sync</h3>
+  <div id="checkbox-container"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io(); // connect to backend
+    const checkboxContainer = document.getElementById("checkbox-container");
+
+    // Create 100 checkboxes
+    for (let i = 0; i < 100; i++) {
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.id = `index-${i}`;
+
+      input.addEventListener("change", () => {
+        socket.emit("checkbox-update", {
+          index: i,
+          value: input.checked
+        });
+      });
+
+      checkboxContainer.appendChild(input);
+    }
+
+    // Initial state fetch
+    async function stateUpdate() {
+      try {
+        const resp = await fetch("/state");
+        const data = await resp.json();
+
+        if (data.state) {
+          data.state.forEach((value, index) => {
+            const el = document.getElementById(`index-${index}`);
+            if (el) el.checked = value;
+          });
+        }
+      } catch (err) {
+        console.error("Failed to fetch state", err);
+      }
+    }
+
+    // Real-time update from server
+    socket.on("checkbox-update", ({ index, value }) => {
+      const el = document.getElementById(`index-${index}`);
+      if (el) el.checked = value;
+    });
+
+    // Load state on page load
+    stateUpdate();
+  </script>
+
+</body>
+</html>
